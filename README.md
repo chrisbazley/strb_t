@@ -197,12 +197,12 @@ only `strb.h`. Private functions with external linkage use the `strb__` prefix;
 public functions use a single underscore after `strb`. `DEBUGOUT` enables
 messages to stderr, and `NDEBUG` disables assertions.
 
-The [freestanding implementation example](https://godbolt.org/z/a99PP6x1a)
+The [freestanding implementation example](https://godbolt.org/z/fnfq8Pj1f)
 includes all applicable operation sources at commit
-[`4111785`](https://github.com/chrisbazley/strb_t/commit/4111785b89ddcee2e6720ebe4049f4aeb3ca8b20).
-Measured on 10 November 2026, it produces 2,016 bytes in the `CODE` area for the
-65C02 with SDCC 4.6.4 r17153, or a 744-byte `.text` section for Cortex-M0 with
-ARM GCC trunk (17.0.0, 20261109). These sizes were obtained by assembling the
+[`beb4661`](https://github.com/chrisbazley/strb_t/commit/beb4661e4f71dfc97a3bbc85d39ed1b39677906d).
+Measured on 28 November 2026, it produces 2,019 bytes in the `CODE` area for the
+65C02 with SDCC 4.6.5 r17281, or a 742-byte `.text` section for Cortex-M0 with
+ARM GCC trunk (17.0.0, 20261128). These sizes were obtained by assembling the
 compiler output. The example compiles the sources together as one translation
 unit; linking a static archive can include fewer functions.
 
