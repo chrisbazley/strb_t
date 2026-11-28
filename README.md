@@ -116,7 +116,7 @@ functions, and how to use the same text producer in different editing contexts.
    
    No. It is purely a library interface, with a C89/C90-compatible implementation
    in this repository. The `strb_ptr` function can benefit from ad-hoc polymorphism
-   is using C11: if its argument points to a `const strb_t` then its return value
+   in C11: if its argument points to a `const strb_t` then its return value
    points to a `const char`.  The `_Optional` qualifier used in the proposal clarifies
    pointer declarations; it can be defined as an empty macro without substantially
    changing the meaning of the code.
