@@ -60,7 +60,7 @@ functions, and how to use the same text producer in different editing contexts.
    
    Yes, except in the specific circumstance where a caller of `strb_write`
    overwrites the terminating null character by storing one more than the
-   requested number of characters (which is an intended use-case), the
+   specified number of characters (which is an intended use-case), the
    extra character written by the caller is not null (which is not an
    intended use-case), and the terminator is not immediately reinstated
    by a call to `strb_restore`. Similarly, a caller of `strb_ptr` gains
