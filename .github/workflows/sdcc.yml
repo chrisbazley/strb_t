@@ -26,7 +26,7 @@ jobs:
           sdcc --version
           mkdir -p build-sdcc
           # SDCC warns about constant assertion conditions; keep warnings non-fatal.
-          flags=(-mz80 --std-c99 --enable-warning 378 -DSTRB_FREESTANDING=1 -I.)
+          flags=(-mz80 --std-c99 --strictaliasing --enable-warning 378 -DSTRB_FREESTANDING=1 -I.)
           sources=(
             strb_core.c strb_external.c strb_strnlen.c
             strb_mode.c strb_pos.c strb_error.c
