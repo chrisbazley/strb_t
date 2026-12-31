@@ -80,8 +80,8 @@ functions, and how to use the same text producer in different editing contexts.
 5. **Does `strb_t` require dynamic memory allocation?**
    
    No. `strb_use` and `strb_reuse` can manage caller-supplied character storage
-   using caller-supplied state. The same output functions also work with buffers
-   whose storage the library allocates. A text producer need not know which
+   using a caller-supplied buffer object. The same output functions also work with
+   buffers whose storage the library allocates. A text producer need not know which
    strategy its caller chose. Freestanding implementations need not provide
    dynamic allocation.
    See [N3306, “External buffers” and “Internal buffers”](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3306.pdf#page=42).
@@ -90,10 +90,12 @@ functions, and how to use the same text producer in different editing contexts.
    
    Pointers directly into dynamically allocated character storage (e.g., returned by `strb_ptr`)
    are invalidated by replacement of the allocated storage with a larger allocation, therefore
-   it is best not to keep copies of such pointers for longer than needed.  In contrast, the
-   address of a `strb_t` never changes.
+   it is best not to keep copies of such pointers for longer than needed. A library-allocated
+   `strb_t` stays at its original address. A caller-resident object may be relocated by
+   transferring ownership and abandoning the old instance, discarding pointers into it and
+   its characters.
 
-7. **If `strb_t` never moves, character storage must be allocated separately; isn't that inefficient?**
+7. **If a library-allocated `strb_t` never moves, must character storage be allocated separately?**
    
    Not necessarily: an implementation of `strb_alloc` or `strb_dup` can choose to dynamically
    allocate a single block of memory for a `strb_t` and its initial character storage;
@@ -121,6 +123,20 @@ functions, and how to use the same text producer in different editing contexts.
    pointer declarations; it can be defined as an empty macro without substantially
    changing the meaning of the code.
    See [N3306, “Pointer notation”](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3306.pdf#page=4).
+
+10. **Why use a complete `strb_t` type instead of the separate state and handle types proposed in N3306?**
+
+    [N3306, “Encapsulation”, pp. 53–54](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3306.pdf#page=53)
+    proposed separate types as a compromise between caller-controlled storage
+    and encapsulation. However, the state type was itself complete and copyable,
+    and the separate handle required an additional initialisation step.
+
+    A single complete type permits ordinary aggregate initialisation of embedded
+    buffers and lazy allocation of character storage without requiring callers
+    to distinguish a null handle from an empty buffer.
+    The trade-off is less freedom to change the representation and loss of the
+    protection against accidental copying afforded by an incomplete type.
+    See [application experience with complete objects](https://chrisbazley.github.io/strb_t/interface_design.html#design_applications).
 
 11. **Why put this interface in the standard library?**
     
@@ -197,14 +213,16 @@ only `strb.h`. Private functions with external linkage use the `strb__` prefix;
 public functions use a single underscore after `strb`. `DEBUGOUT` enables
 messages to stderr, and `NDEBUG` disables assertions.
 
-The [freestanding implementation example](https://godbolt.org/z/fnfq8Pj1f)
+The [freestanding implementation example](https://godbolt.org/z/36KMETdxb)
 includes all applicable operation sources at commit
-[`beb4661`](https://github.com/chrisbazley/strb_t/commit/beb4661e4f71dfc97a3bbc85d39ed1b39677906d).
-Measured on 28 November 2026, it produces 2,019 bytes in the `CODE` area for the
-65C02 with SDCC 4.6.5 r17281, or a 742-byte `.text` section for Cortex-M0 with
-ARM GCC trunk (17.0.0, 20261128). These sizes were obtained by assembling the
-compiler output. The example compiles the sources together as one translation
-unit; linking a static archive can include fewer functions.
+[`7c3c320`](https://github.com/chrisbazley/strb_t/commit/7c3c320db72f0f08339d3114051f73daf9eaf1c4).
+Measured on 31 December 2026, it produces 2,068 bytes in the `CODE` area for the
+65C02 with SDCC 4.6.8 r17717, or a 730-byte `.text` section for Cortex-M0 with
+ARM GCC trunk (17.0.0, 20261227). These sizes were obtained from assembled
+objects. In the GCC example the exported accessor symbols share one address;
+SDCC implements `strb_ptr` as a jump to `strb_cptr`. The example compiles
+the sources together as one translation unit; linking a static archive can
+include fewer functions.
 
 Both configurations disable assertions and `STRB_HAS_UNPUTC`; GCC uses
 `-Oz -mcpu=cortex-m0 -mthumb -mfloat-abi=soft`. The Arm figure includes
