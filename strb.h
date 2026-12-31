@@ -124,6 +124,13 @@ typedef uint16_t strbsize_t;
 #endif
 
 /** @cond */
+// The owning source may use one external symbol for both accessors on
+// GNU-compatible ELF targets. A header user still receives inline definitions.
+#if defined(STRB__DEFINE_CORE) && defined(NDEBUG) && defined(__GNUC__) && \
+    defined(__ELF__) && !defined(__TINYC__)
+#define STRB__CORE_ALIAS
+#endif
+
 // Use C99 inline linkage where supported. An extern declaration in the
 // owning source file makes that translation unit supply the exported symbol.
 // STRB__DEFINE_* supplies the same body there in the out-of-line fallback.
@@ -664,6 +671,33 @@ void strb_destroy(_Optional strb_t *sb);
 #endif
 
 /**
+ * @brief Get read-only access to the underlying character array.
+ *
+ * Provides the same access as @ref strb_ptr, returning a pointer to constant
+ * characters. The C11 @ref strb_ptr macro selects this
+ * function automatically for an argument of type @c const @c strb_t*.
+ *
+ * @param[in] sb  String buffer.
+ * @return Address of the character stored at position 0 in the string buffer.
+ * @pre @p sb points to an initialised string buffer.
+ * @post The returned pointer is valid until the next call to a strb_...
+ *       function.
+ * @see strb_ptr
+ */
+#ifdef STRB__DEFINE_CORE
+STRB__INLINE const char *strb_cptr(strb_t const *sb)
+{
+    // The empty fallback belongs to the current instance, even after relocation.
+    if (sb->p.buf) {
+        return &*sb->p.buf;
+    }
+    return &sb->p.empty_char;
+}
+#else
+const char *strb_cptr(strb_t const *sb);
+#endif
+
+/**
  * @brief Get a pointer to the character array underlying a string buffer.
  *
  * The returned pointer designates a null-terminated string, provided the caller
@@ -684,40 +718,15 @@ void strb_destroy(_Optional strb_t *sb);
  * @post The returned pointer is valid until the next call to a strb_...
  *       function.
  */
-#ifdef STRB__DEFINE_CORE
+#if defined(STRB__DEFINE_CORE) && !defined(STRB__CORE_ALIAS)
 STRB__INLINE char *strb_ptr(strb_t *sb)
 {
-    // The empty fallback belongs to the current instance, even after relocation.
-    return sb->p.buf ? &*sb->p.buf : &sb->p.empty_char;
+    // A mutable buffer provides mutable character storage, including its
+    // per-object empty fallback. Share the address calculation with strb_cptr.
+    return (char *)strb_cptr(sb);
 }
 #else
 char *strb_ptr(strb_t *sb);
-#endif
-
-/**
- * @brief Get read-only access to the underlying character array.
- *
- * Provides the same access as @ref strb_ptr, returning a pointer to constant
- * characters. The C11 @ref strb_ptr macro selects this
- * function automatically for an argument of type @c const @c strb_t*.
- *
- * @param[in] sb  String buffer.
- * @return Address of the character stored at position 0 in the string buffer.
- * @pre @p sb points to an initialised string buffer.
- * @post The returned pointer is valid until the next call to a strb_...
- *       function.
- * @see strb_ptr
- */
-#ifdef STRB__DEFINE_CORE
-STRB__INLINE const char *strb_cptr(strb_t const *sb)
-{
-    if (sb->p.buf) {
-        return &*sb->p.buf;
-    }
-    return &sb->p.empty_char;
-}
-#else
-const char *strb_cptr(strb_t const *sb);
 #endif
 
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
