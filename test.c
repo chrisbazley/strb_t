@@ -1187,10 +1187,21 @@ static void test_array_macros(void)
 static void test_initial_value(void)
 {
     static strb_t empty;
+    static const strb_t const_empty = STRB_INITIALIZER(0);
     strb_t local = STRB_INITIALIZER(0), copy;
-    const strb_t *const readonly = &empty;
+    const strb_t *const readonly = &const_empty;
+    char *(*volatile get_ptr)(strb_t *) = strb_ptr;
+    const char *(*volatile get_cptr)(const strb_t *) = strb_cptr;
+    char storage[2];
 
+    // Calls through function pointers exercise the exported accessors.
     copy = local;
+    assert(!strcmp(get_cptr(readonly), ""));
+    assert(get_ptr(&local) == get_cptr(&local));
+    assert(get_ptr(&local) != get_ptr(&copy));
+    *get_ptr(&local) = '\0';
+    assert(!strcmp(get_cptr(&local), ""));
+    assert(!strcmp(strb_cptr(&empty), ""));
     assert(!strcmp(strb_cptr(readonly), ""));
     assert(!strb_len(&local));
     assert(!strb_tell(&local));
@@ -1211,6 +1222,16 @@ static void test_initial_value(void)
 #endif
     assert(!strcmp(strb_cptr(&copy), ""));
     assert(!strb_error(&copy));
+
+    strb_use(&copy, sizeof storage, storage);
+    assert(!strb_puts(&copy, "x"));
+    assert(get_ptr(&copy) == storage);
+    assert(get_cptr(&copy) == storage);
+    *get_ptr(&copy) = 'y';
+    assert(!strcmp(get_cptr(&copy), "y"));
+#if !STRB_FREESTANDING
+    strb_destroy(&copy);
+#endif
 }
 
 #if !STRB_FREESTANDING
